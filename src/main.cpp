@@ -1,15 +1,19 @@
 #include <iostream>
 #include <string>
+using namespace std;
 
 int main() {
   // Flush after every std::cout / std:cerr
-  std::cout << std::unitbuf;
-  std::cerr << std::unitbuf;
+  while(1){
+    cout << unitbuf;
+    cerr << unitbuf;
 
-  // Uncomment this block to pass the first stage
-  std::cout << "$ ";
+    // Uncomment this block to pass the first stage
+    cout<<"$ ";
 
-  std::string input;
-  std::getline(std::cin, input);
-  std::cout << input << ": command not found" << std::endl;
+    string input;
+    getline(std::cin, input);
+    cout<<input<<": command not found"<<endl;
+  }
+
 }
