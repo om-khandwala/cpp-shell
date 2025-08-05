@@ -12,7 +12,7 @@ int main() {
     cout<<"$ ";
 
     string input;
-    getline(std::cin, input);
+    getline(cin, input);
     cout<<input<<": command not found"<<endl;
   }
 
