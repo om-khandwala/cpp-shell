@@ -84,13 +84,33 @@ int main() {
             if(rem_command == "0"){
                 break;
             }
-        }
-
-        else if(command_name == "echo"){
-            cout<<rem_command<<endl;
-        }
-
-        else if(command_name == "type"){
+        }else if(command_name == "echo"){
+            string output="";
+            bool flag=false;
+            int len= rem_command.size();
+            if(rem_command.find('\"') == string::npos){
+                for(int i=0;i<len;i++){
+                    if(rem_command[i]=='\''){
+                        flag=!flag;
+                    }
+                    else if(!flag and i!=0 and rem_command[i]==' ' and rem_command[i-1]==' '){
+                        continue;
+                    }
+                    else output+=rem_command[i];
+                }
+            }else{
+                for(int i=0;i<len;i++){
+                    if(rem_command[i]=='\"'){
+                        flag=!flag;
+                    }
+                    else if(!flag and i!=0 and rem_command[i]==' ' and rem_command[i-1]==' '){
+                        continue;
+                    }
+                    else output+=rem_command[i];
+                }
+            }
+            cout<<output<<endl;
+        }else if(command_name == "type"){
             if(commands.find(rem_command) != commands.end()){
                 cout<<rem_command<<" is a shell builtin"<<endl;
             }
