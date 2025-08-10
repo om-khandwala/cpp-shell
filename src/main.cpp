@@ -56,6 +56,6 @@ int main(){
                 cout << rem_command << ": not found" << endl;
             }
         }
-        return 0;
     }
+    return 0;
 }
