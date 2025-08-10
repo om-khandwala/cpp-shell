@@ -10,70 +10,61 @@
 #include <unistd.h> 
 #include <algorithm> 
 #include <fstream>
+#include <unordered_set>
 
 using namespace std;
 namespace fs = std::filesystem;
 
-set<string> commands = {"exit", "echo", "type", "pwd", "cd"};
+unordered_set<string> commands = {"exit", "echo", "type", "pwd", "cd"};
+
+unordered_set<string> external_commands;
+string cached_path_env;
+
+void cache_external_commands() {
+    const char* path_env = getenv("PATH");
+    if (!path_env) return;
+    string path_str(path_env);
+    if (path_str == cached_path_env) return; // No change
+
+    cached_path_env = path_str;
+    external_commands.clear();
+
+    stringstream ss(path_str);
+    string dir;
+    while (getline(ss, dir, ':')) {
+        if (!fs::exists(dir)) continue;
+        for (const auto& file : fs::directory_iterator(dir)) {
+            if (file.is_regular_file() && access(file.path().c_str(), X_OK) == 0) {
+                external_commands.insert(file.path().filename().string());
+            }
+        }
+    }
+}
 
 char* command_generator(const char* text, int state) {
-  static vector<string> matches;
-  static size_t match_index;
+    static vector<string> matches;
+    static size_t match_index;
 
-  if (state == 0) {
-    // Reset for a new completion attempt
-    matches.clear();
-    match_index = 0;
+    if (state == 0) {
+        cache_external_commands();
+        matches.clear();
+        match_index = 0;
 
-    set<string> all_candidates;
+        unordered_set<string> all_candidates = commands;
+        all_candidates.insert(external_commands.begin(), external_commands.end());
 
-    // 1. Add built-in commands
-    for (const auto& cmd : commands) {
-      all_candidates.insert(cmd);
+        string_view prefix(text);
+        for (const auto& candidate : all_candidates) {
+            if (candidate.compare(0, prefix.size(), prefix) == 0) {
+                matches.push_back(candidate);
+            }
+        }
     }
 
-    // 2. Add external commands from PATH
-    string PATH_ENV = "";
-    PATH_ENV = getenv("PATH");
-    if(PATH_ENV != " "){
-      vector<string> folders;
-      string folder="";
-      for(auto x:PATH_ENV){
-        if(x==':'){
-          folders.push_back(folder);
-          folder="";
-        }
-        else{
-          folder+=x;
-        }
-      }
-      if (!folder.empty()) {
-          folders.push_back(folder); 
-      }
-      for(auto dir:folders){
-        if(fs::exists(dir) == false) continue;
-
-        for(auto file : fs::directory_iterator(dir)){
-          if (file.is_regular_file() && access(file.path().c_str(), X_OK) == 0) {
-            all_candidates.insert(file.path().filename().string());
-          }
-        }
-      }
+    if (match_index < matches.size()) {
+        return strdup(matches[match_index++].c_str());
     }
-
-    for(auto candidate:all_candidates){
-      if(candidate.find(text) == 0){
-        matches.push_back(candidate);
-      }
-    }
-  }
-
-  if(match_index < matches.size()){
-    return strdup(matches[match_index++].c_str());
-  } 
-  else{
     return nullptr;
-  }
 }
 
 
