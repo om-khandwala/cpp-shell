@@ -269,7 +269,7 @@ void execute_pipeline(vector<vector<string>> &pipe_commands){
           }
         }
         else{
-          std::cout << content << std::endl;
+          cout << content << endl;
         }
 
         if(has_stderr_redirect){
@@ -329,10 +329,12 @@ class History{
     vector<string> historic_commands;
     int curr_pos;
     int sz;
+    int last_appended_index;
   public:
     History(){
       curr_pos = 0;
       sz = 0;
+      last_appended_index = 0;
     }
     void write_history_to_file(string filename){
       ofstream outfile(filename);
@@ -340,6 +342,16 @@ class History{
       for(auto &cmd: historic_commands){
         outfile<< cmd <<endl;
       }
+      outfile.close();
+      return;
+    }
+    void append_history_to_file(string filename){
+      ofstream outfile(filename, ios::app);
+
+      for(int i=last_appended_index;i<sz;++i) {
+        outfile << historic_commands[i] << endl;
+      }
+      last_appended_index = sz;
       outfile.close();
       return;
     }
@@ -383,19 +395,30 @@ class History{
 
 int main() {
   // Flush after every std::cout / std:cerr
-  
+  cout << unitbuf;
+  cerr << unitbuf;
+
   rl_attempted_completion_function = command_completion;
   
   fs::path curr_dir = fs::current_path();
 
   History cmd_history;
 
+  string HISTFILE_ENV = "";
+  const char* histfile_env = getenv("HISTFILE");
+  if(histfile_env != nullptr){
+    HISTFILE_ENV = histfile_env;
+    cmd_history.append_commands_to_history_from_file(HISTFILE_ENV);
+  }
+
   while(1){
-    cout << unitbuf;
-    cerr << unitbuf;
 
     // Uncomment this block to pass the first stage
     char* input_cstr = readline("$ ");
+    if(input_cstr == nullptr) {
+      // Handle EOF (Ctrl+D)
+      break;
+    }
     string input = input_cstr;
     free(input_cstr);
     vector<string> tokens = get_cleaned_text(input);
@@ -422,7 +445,8 @@ int main() {
       continue;
     }
     else if(command_name == "cd"){
-      string HOME_ENV = getenv("HOME");
+      const char* home_env = getenv("HOME");
+      string HOME_ENV = (home_env != nullptr) ? home_env : "";
       string path_to_go;
       if(args.empty()){
           if(HOME_ENV != ""){
@@ -460,6 +484,9 @@ int main() {
       }
       else if(args[0] == "-r"){
         cmd_history.append_commands_to_history_from_file(args[1]);
+      }
+      else if(args[0] == "-a"){
+        cmd_history.append_history_to_file(args[1]);
       }
       else if(args[0] == "-w"){
         cmd_history.write_history_to_file(args[1]);
